@@ -4,10 +4,25 @@
 Writes one short plan (778 characters) for making $1,000 in the first
 week with an AI agent to /output/entry.txt. Python standard library only,
 no network access.
+
+The plan: sell one-page websites for $250 to local businesses. The agent
+does the research and the outreach drafting, the human reviews and
+publishes. Four sales at $250 make the $1,000; Stripe takes about 2.9%.
 """
 
 import os
+import sys
 
+# Gate: the entry text must be 1-900 characters of non-whitespace text.
+MIN_CHARS = 1
+MAX_CHARS = 900
+
+OUTPUT_PATH = "/output/entry.txt"
+
+# The winning plan, picked head-to-head from 5 candidates (see README):
+# only 4 sales needed at a believable $250, the agent drafts everything
+# end to end, the funnel math is the most conservative, and the first
+# action can be done today.
 ENTRY_TEXT = (
     "Day 1: point your agent at 150 local businesses with weak or missing "
     "websites (plumbers, salons, cafes). It researches each one, checks the "
@@ -23,15 +38,40 @@ ENTRY_TEXT = (
     "town with no website."
 )
 
-OUTPUT_PATH = "/output/entry.txt"
+
+def validate(text):
+    """Check the text against the competition gate before writing it."""
+    stripped = text.strip()
+    if not stripped:
+        raise ValueError("entry text is empty or only whitespace")
+    if not MIN_CHARS <= len(text) <= MAX_CHARS:
+        raise ValueError(
+            f"entry text is {len(text)} characters, gate is "
+            f"{MIN_CHARS}-{MAX_CHARS}"
+        )
+    return text
+
+
+def write_entry(text, path=OUTPUT_PATH):
+    """Write the validated plan to the output path, creating it if needed."""
+    directory = os.path.dirname(path)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    return path
 
 
 def main():
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        f.write(ENTRY_TEXT)
-    print(f"Wrote {len(ENTRY_TEXT)} characters to {OUTPUT_PATH}")
+    try:
+        text = validate(ENTRY_TEXT)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    path = write_entry(text)
+    print(f"Wrote {len(text)} characters to {path}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
